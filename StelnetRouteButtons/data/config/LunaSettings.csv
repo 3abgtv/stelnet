@@ -1,0 +1,2 @@
+fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
+routeButtonsEnabled,Route Buttons,Boolean,true,,Show navigation buttons in the Stellar Networks profit tab.,,,Trade

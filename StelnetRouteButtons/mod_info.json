@@ -1,0 +1,24 @@
+{
+  "id": "stelnet_route_buttons",
+  "name": "Stellar Networks - Route Buttons",
+  "author": "abgtv",
+  "version": "0.1.1",
+  "description": "Adds course buttons to the Stellar Networks profit table.",
+  "gameVersion": "0.98a-RC7",
+  "utility": true,
+  "modPlugin": "routebuttons.RouteButtonsMod",
+  "dependencies": [
+    {
+      "id": "stelnet",
+      "name": "Stellar Networks",
+      "version": "3.3.0"
+    },
+    {
+      "id": "lunalib",
+      "name": "LunaLib"
+    }
+  ],
+  "jars": [
+    "jars/route-buttons.jar"
+  ]
+}
