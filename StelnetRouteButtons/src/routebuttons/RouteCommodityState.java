@@ -1,16 +1,21 @@
 package routebuttons;
 
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import lunalib.lunaSettings.LunaSettings;
 import org.lwjgl.input.Keyboard;
 import stelnet.board.commodity.CommodityAction;
 import stelnet.board.commodity.CommodityState;
 import stelnet.board.commodity.IntelTracker;
+import stelnet.board.commodity.table.BuyTableContent;
 import stelnet.board.commodity.table.ProfitTableContent;
+import stelnet.board.commodity.table.SellTableContent;
+import stelnet.board.commodity.view.board.CommodityViewFactory;
+import stelnet.board.commodity.view.board.DeleteViewFactory;
+import stelnet.board.commodity.view.board.IntelViewFactory;
 import stelnet.board.commodity.view.board.TabViewButton;
 import uilib.Renderable;
-import uilib.TabButton;
 import uilib.TabViewContainer;
 import uilib.Table;
 import uilib.property.Size;
@@ -31,28 +36,32 @@ final class RouteCommodityState extends CommodityState {
 
     @Override
     public List<Renderable> toRenderableList(Size size) {
-        List<Renderable> views = original.toRenderableList(size);
         CommodityAction profit = CommodityAction.PROFIT;
         if (getActiveTab() != profit || Boolean.FALSE.equals(
             LunaSettings.getBoolean(RouteButtonsMod.ID, RouteButtonsMod.SETTING))) {
-            return views;
+            return original.toRenderableList(size);
         }
 
-        for (Renderable view : views) {
-            if (!(view instanceof TabViewContainer)) continue;
-            TabViewContainer tabs = (TabViewContainer) view;
-            for (Map.Entry<TabButton, Renderable> tab : tabs.getTabs().entrySet()) {
-                if (!(tab.getKey() instanceof TabViewButton) || tab.getKey().getShortcut() != Keyboard.KEY_P
-                    || tab.getValue().getClass() != Table.class) continue;
+        String commodityId = getCommodityId();
+        float width = size.getWidth() - 210;
+        List<MarketAPI> buy = profit.getBuyMarkets(commodityId);
+        List<MarketAPI> sell = profit.getSellMarkets(commodityId);
+        TabViewContainer tabs = new TabViewContainer();
+        tabs.setSize(new Size(width, size.getHeight()));
+        tabs.addTab(new TabViewButton(CommodityAction.BUY, profit, Keyboard.KEY_B),
+            new Table(commodityId, width, 0, new BuyTableContent(commodityId, buy)), false);
+        tabs.addTab(new TabViewButton(CommodityAction.SELL, profit, Keyboard.KEY_S),
+            new Table(commodityId, width, 0, new SellTableContent(commodityId, sell)), false);
+        ProfitTableContent content = new ProfitTableContent(sell, buy, commodityId);
+        tabs.addTab(new TabViewButton(profit, profit, Keyboard.KEY_P),
+            new RouteProfitTable(commodityId, width, content), true);
 
-                String commodityId = getCommodityId();
-                float width = tabs.getSize().getWidth();
-                ProfitTableContent content = new ProfitTableContent(
-                    profit.getSellMarkets(commodityId), profit.getBuyMarkets(commodityId), commodityId);
-                tab.setValue(new RouteProfitTable(commodityId, width, content));
-                return views;
-            }
-        }
+        IntelTracker tracker = getIntelTracker();
+        List<Renderable> views = new ArrayList<>();
+        views.add(tabs);
+        views.addAll(new IntelViewFactory(commodityId, profit, tracker).create(size));
+        views.addAll(new CommodityViewFactory(commodityId).create(size));
+        views.addAll(new DeleteViewFactory(commodityId, tracker).create(size));
         return views;
     }
 }

@@ -2,7 +2,7 @@
   "id": "stelnet_route_buttons",
   "name": "Stellar Networks - Route Buttons",
   "author": "abgtv",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Adds course buttons to the Stellar Networks profit table.",
   "gameVersion": "0.98a-RC7",
   "utility": true,

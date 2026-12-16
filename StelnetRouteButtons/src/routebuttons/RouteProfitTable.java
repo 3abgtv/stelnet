@@ -1,8 +1,14 @@
 package routebuttons;
 
+import java.awt.Color;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.ButtonAPI;
+import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.Fonts;
+import com.fs.starfarer.api.ui.IntelUIAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIComponentAPI;
@@ -10,12 +16,13 @@ import java.util.List;
 import java.util.Objects;
 import stelnet.board.commodity.table.ProfitTableContent;
 import stelnet.board.commodity.table.ProfitTableRow;
+import stelnet.util.ColorHelper;
 import stelnet.util.CommonL10n;
 import stelnet.util.L10n;
-import stelnet.widget.heading.GoButton;
+import uilib.EventHandler;
 import uilib.Table;
+import uilib.TableContent;
 import uilib.UiConstants;
-import uilib.property.Size;
 
 final class RouteProfitTable extends Table {
     private static final float COLUMN_GAP = 3f;
@@ -25,9 +32,13 @@ final class RouteProfitTable extends Table {
 
     private final String title;
     private final float width;
-    private final ProfitTableContent content;
+    private final ViewRows content;
 
     RouteProfitTable(String title, float width, ProfitTableContent content) {
+        this(title, width, new ViewRows(content));
+    }
+
+    private RouteProfitTable(String title, float width, ViewRows content) {
         super(title, width, 0, content);
         this.title = title;
         this.width = width;
@@ -60,15 +71,17 @@ final class RouteProfitTable extends Table {
         float tableHeight = tooltip.getHeightSoFar();
         float buyX = offset(headers, BUY_COLUMN);
         float sellX = offset(headers, SELL_COLUMN);
+        Color textColor = ColorHelper.basePlayerColor();
+        Color backgroundColor = ColorHelper.darkPlayerColor();
         try {
             for (int index = 0; index < rows.size(); index++) {
                 ProfitTableRow row = rows.get(index);
                 float fromBottom = (rows.size() - index - 1) * UiConstants.TABLE_ROW_HEIGHT + 1;
                 MarketAPI buy = row.getBuyMarket();
                 MarketAPI sell = row.getSellMarket();
-                addButton(tooltip, table, buy, label, buttonWidth, fromBottom, buyX);
+                addButton(tooltip, table, buy, label, buttonWidth, fromBottom, buyX, textColor, backgroundColor);
                 if (buy != sell && (buy == null || sell == null || !Objects.equals(buy.getId(), sell.getId()))) {
-                    addButton(tooltip, table, sell, label, buttonWidth, fromBottom, sellX);
+                    addButton(tooltip, table, sell, label, buttonWidth, fromBottom, sellX, textColor, backgroundColor);
                 }
             }
         } finally {
@@ -105,15 +118,40 @@ final class RouteProfitTable extends Table {
     }
 
     private static void addButton(TooltipMakerAPI tooltip, UIComponentAPI table, MarketAPI market,
-                                  String label, float width, float fromBottom, float x) {
+                                  String label, float width, float fromBottom, float x,
+                                  Color textColor, Color backgroundColor) {
         if (market == null || market.getPrimaryEntity() == null) return;
-        GoButton button = new GoButton(market);
-        button.setTitle(label);
-        button.setSize(new Size(width, UiConstants.DEFAULT_ROW_HEIGHT));
-        button.render(tooltip);
-        UIComponentAPI component = tooltip.getPrev();
-        if (component == null || component == table) return;
-        PositionAPI position = component.getPosition();
+        EventHandler route = new EventHandler() {
+            @Override
+            public void onConfirm(IntelUIAPI ui) {
+                SectorEntityToken target = market.getPrimaryEntity();
+                if (target != null) Global.getSector().layInCourseFor(target);
+            }
+        };
+        ButtonAPI button = tooltip.addButton(label, route, textColor, backgroundColor,
+            Alignment.MID, CutStyle.C2_MENU, width, UiConstants.DEFAULT_ROW_HEIGHT, 0);
+        PositionAPI position = button.getPosition();
         position.belowLeft(table, -position.getHeight() - fromBottom).setXAlignOffset(x);
+    }
+
+    // The table is rebuilt when the intel view refreshes. Only layout and rendering share these rows.
+    static final class ViewRows implements TableContent {
+        private final ProfitTableContent source;
+        private List<ProfitTableRow> rows;
+
+        ViewRows(ProfitTableContent source) {
+            this.source = source;
+        }
+
+        @Override
+        public Object[] getHeaders(float width) {
+            return source.getHeaders(width);
+        }
+
+        @Override
+        public List<ProfitTableRow> getRows() {
+            if (rows == null) rows = List.copyOf(source.getRows());
+            return rows;
+        }
     }
 }
